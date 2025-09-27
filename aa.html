@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>寻宝冒险</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0e6d6;
+            color: #333;
+            padding: 20px;
+        }
+        
+        .game-container {
+            width: 80%;
+            max-width: 800px;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .scene {
+            height: 300px;
+            margin: 20px 0;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            transition: all 1s ease;
+        }
+        
+        .message {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            background-color: #e8f4f8;
+            transition: all 0.5s ease;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        .message.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .action-btn {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+        }
+        
+        .action-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 1s ease forwards;
+        }
+        
+        .character {
+            position: absolute;
+            bottom: 20px;
+            left: 50px;
+            width: 50px;
+            height: 80px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 160"><circle cx="50" cy="30" r="20" fill="%23333"/><rect x="35" y="50" width="30" height="50" fill="%23333"/><rect x="35" y="100" width="15" height="40" fill="%23333"/><rect x="50" y="100" width="15" height="40" fill="%23333"/><rect x="25" y="50" width="10" height="30" fill="%23333"/><rect x="65" y="50" width="10" height="30" fill="%23333"/></svg>');
+            background-size: contain;
+            background-repeat: no-repeat;
+            transition: all 2s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>寻宝冒险</h1>
+        <div class="scene" id="scene">
+            <div class="character" id="character"></div>
+        </div>
+        <div id="messages"></div>
+        <button class="action-btn" id="startBtn">开始寻宝</button>
+    </div>
+
+    <script>
+        // 模拟宝藏地图API
+        class TreasureMap {
+            static getInitialClue() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve("在古老的图书馆里找到了第一个线索...");
+                    }, 1000);
+                });
+            }
+        
+            static decodeAncientScript(clue) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        if (!clue) {
+                            reject("没有线索可以解码!");
+                        }
+                        resolve("解码成功!宝藏在一座古老的神庙中...");
+                    }, 1500);
+                });
+            }
+
+            // 新增情节：解开神庙大门谜题
+            static solveTemplePuzzle() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const success = Math.random() > 0.3; // 70%概率成功
+                        if (!success) {
+                            reject("谜题太难了，解不开！");
+                        }
+                        resolve("成功解开了神庙大门的谜题，门开了...");
+                    }, 2000);
+                });
+            }
+        
+            static searchTemple(location) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.5) {
+                            reject("糟糕!遇到了神庙守卫!");
+                        }
+                        resolve("找到了一个神秘的箱子...");
+                    }, 2000);
+                });
+            }
+
+            // 新增情节：找到钥匙
+            static findKey() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const hasKey = Math.random() > 0.2; // 80%概率找到钥匙
+                        if (!hasKey) {
+                            reject("找不到打开箱子的钥匙！");
+                        }
+                        resolve("在石头下找到了一把古老的钥匙...");
+                    }, 1500);
+                });
+            }
+        
+            static openTreasureBox() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve("恭喜!你找到了传说中的宝藏!里面装满了大菠萝!");
+                    }, 1000);
+                });
+            }
+        }
+
+        // DOM元素
+        const scene = document.getElementById('scene');
+        const character = document.getElementById('character');
+        const messages = document.getElementById('messages');
+        const startBtn = document.getElementById('startBtn');
+
+        // 显示消息
+        function showMessage(text, isError = false) {
+            const message = document.createElement('div');
+            message.className = 'message';
+            if (isError) {
+                message.style.backgroundColor = '#ffebee';
+                message.style.color = '#b71c1c';
+            }
+            message.textContent = text;
+            messages.appendChild(message);
+            
+            // 触发动画
+            setTimeout(() => {
+                message.classList.add('show');
+            }, 10);
+            
+            // 滚动到底部
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        // 更新场景
+        function updateScene(imageUrl) {
+            scene.style.backgroundImage = `url('${imageUrl}')`;
+            scene.classList.add('fade-in');
+            setTimeout(() => {
+                scene.classList.remove('fade-in');
+            }, 1000);
+        }
+
+        // 移动角色
+        function moveCharacter(position) {
+            character.style.left = position;
+        }
+
+        // 用async/await重写寻宝过程
+        async function findTreasureWithAsyncAwait() {
+            try {
+                startBtn.disabled = true;
+                messages.innerHTML = ''; // 清空消息
+                
+                // 初始场景
+                updateScene('https://images.unsplash.com/photo-1551887196-4852611a55d5?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80');
+                showMessage("开始寻宝之旅...");
+                
+                // 获取初始线索
+                const clue = await TreasureMap.getInitialClue();
+                showMessage(clue);
+                moveCharacter('200px');
+                
+                // 解码古代文字
+                const location = await TreasureMap.decodeAncientScript(clue);
+                showMessage(location);
+                updateScene('https://images.unsplash.com/photo-1576091160550-2173dba999指50?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80');
+                moveCharacter('400px');
+                
+                // 解开神庙谜题
+                const puzzleResult = await TreasureMap.solveTemplePuzzle();
+                showMessage(puzzleResult);
+                moveCharacter('600px');
+                
+                // 搜索神庙
+                const box = await TreasureMap.searchTemple(location);
+                showMessage(box);
+                updateScene('https://images.unsplash.com/photo-1558610221-033354643878?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80');
+                moveCharacter('300px');
+                
+                // 找到钥匙
+                const key = await TreasureMap.findKey();
+                showMessage(key);
+                moveCharacter('500px');
+                
+                // 打开宝箱
+                const treasure = await TreasureMap.openTreasureBox();
+                showMessage(treasure);
+                updateScene('https://images.unsplash.com/photo-1550258987-190a2d41a8ba?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80');
+                character.classList.add('pulse');
+                
+            } catch (error) {
+                showMessage(`任务失败: ${error}`, true);
+                updateScene('https://images.unsplash.com/photo-1505236858219-62757042835f?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80');
+            } finally {
+                startBtn.disabled = false;
+                startBtn.textContent = "再玩一次";
+            }
+        }
+
+        // 绑定按钮事件
+        startBtn.addEventListener('click', findTreasureWithAsyncAwait);
+    </script>
+</body>
+</html>
